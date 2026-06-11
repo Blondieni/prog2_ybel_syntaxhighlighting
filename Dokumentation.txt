@@ -1,0 +1,1 @@
+Ich habe Beobachtet, dass der Lexer Leerzeichen, Umbrüche und Kommentare ignoriert und Bedingungen wie x<y wurden ohne inneres Leerzeichen ausgegeben. Zudem fehlten in den ersten Tests numerische Werte.

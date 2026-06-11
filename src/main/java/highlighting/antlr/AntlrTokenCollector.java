@@ -2,7 +2,9 @@ package highlighting.antlr;
 
 import highlighting.core.HighlightRegion;
 import highlighting.core.SyntaxHighlighter;
+import highlighting.presets.MiniJavaColours;
 import java.awt.*;
+import java.util.ArrayList;
 import java.util.List;
 import org.antlr.v4.runtime.*;
 
@@ -31,6 +33,100 @@ public class AntlrTokenCollector extends SyntaxHighlighter {
   // present).
   @Override
   public List<HighlightRegion> collectMatches(String text) {
-    throw new UnsupportedOperationException("not implemented yet");
+    List<HighlightRegion> regions = new ArrayList<>();
+
+    // wandelt Text in ein CharStream (ANTLr) um
+    CharStream charStream = CharStreams.fromString(text);
+
+    MiniJavaLexer lexer = new MiniJavaLexer(charStream);
+
+    // TokenStream erstellen, der die token von Lexer verwaltet
+    CommonTokenStream tokenStream = new CommonTokenStream(lexer);
+
+    // Text in Token zerlegen
+    tokenStream.fill();
+
+    // fertige Liste bekommen
+    List<Token> tokens = tokenStream.getTokens();
+
+    System.out.println("ANTLR hat: " + tokens.size() + " Tokens gefunden");
+
+    for (int i = 0; i < tokens.size(); i++) {
+      Token token = tokens.get(i);
+
+      // Positionen berechnen
+      int start = token.getStartIndex();
+      int end = token.getStopIndex() + 1;
+
+      // Nummmer holen
+      int tokenType = token.getType();
+
+      switch (tokenType) {
+        case MiniJavaLexer.PACKAGE:
+        case MiniJavaLexer.IMPORT:
+        case MiniJavaLexer.CLASS:
+        case MiniJavaLexer.PUBLIC:
+        case MiniJavaLexer.PRIVATE:
+        case MiniJavaLexer.FINAL:
+        case MiniJavaLexer.RETURN:
+        case MiniJavaLexer.NULL:
+        case MiniJavaLexer.NEW:
+        case MiniJavaLexer.IF:
+        case MiniJavaLexer.ELSE:
+        case MiniJavaLexer.WHILE:
+        case MiniJavaLexer.EXTENDS:
+        case MiniJavaLexer.IMPLEMENTS:
+
+          // Farbe übergeben
+          regions.add(new HighlightRegion(start, end, MiniJavaColours.KEYWORD_COLOUR));
+          break;
+
+        case MiniJavaLexer.STRING_LITERAL:
+          regions.add(new HighlightRegion(start, end, MiniJavaColours.STRING_LITERAL_COLOUR));
+          break;
+
+        case MiniJavaLexer.CHAR_LITERAL:
+          regions.add(new HighlightRegion(start, end, MiniJavaColours.CHAR_LITERAL_COLOUR));
+          break;
+
+        case MiniJavaLexer.LINE_COMMENT:
+          regions.add(new HighlightRegion(start, end, MiniJavaColours.LINE_COMMENT_COLOUR));
+          break;
+
+        case MiniJavaLexer.BLOCK_COMMENT:
+          regions.add(new HighlightRegion(start, end, MiniJavaColours.BLOCK_COMMENT_COLOUR));
+          break;
+
+        case MiniJavaLexer.JAVADOC_COMMENT:
+          regions.add(new HighlightRegion(start, end, MiniJavaColours.JAVADOC_COMMENT_COLOUR));
+          break;
+
+        case MiniJavaLexer.AT:
+          if (i + 1 < tokens.size()) {
+            Token nextToken = tokens.get(i + 1);
+
+            if (nextToken.getType() == MiniJavaLexer.IDENTIFIER) {
+              int annotationEnd = nextToken.getStopIndex() + 1;
+
+              regions.add(
+                  new HighlightRegion(start, annotationEnd, MiniJavaColours.ANNOTATION_COLOUR));
+
+              i++;
+            } else {
+              regions.add(new HighlightRegion(start, end, MiniJavaColours.ANNOTATION_COLOUR));
+            }
+          } else {
+            regions.add(new HighlightRegion(start, end, MiniJavaColours.ANNOTATION_COLOUR));
+          }
+
+          break;
+
+        default:
+          // Alle anderen Tokens ignorieren
+          break;
+      }
+    }
+
+    return regions;
   }
 }
